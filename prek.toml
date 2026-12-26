@@ -1,0 +1,51 @@
+# Fast (<10s) repository-owned pre-commit hooks for selamy-labs/terraform-modules.
+# Mirrors fast checks in .github/workflows/ci.yml with zero network downloads.
+#:schema https://www.schemastore.org/prek.json
+
+default_install_hook_types = ["pre-commit"]
+default_stages = ["pre-commit"]
+
+[[repos]]
+repo = "builtin"
+hooks = [
+    { id = "trailing-whitespace" },
+    # terraform-docs injects <!-- END_TF_DOCS --> without a trailing newline on
+    # generated module READMEs; exclude them so pre-commit does not fight CI's
+    # terraform-docs drift check.
+    { id = "end-of-file-fixer", exclude = '^modules/.*/README\.md$' },
+    { id = "mixed-line-ending", args = ["--fix=lf"] },
+    { id = "check-merge-conflict" },
+    { id = "check-added-large-files" },
+    { id = "check-case-conflict" },
+    { id = "check-yaml" },
+    { id = "check-json" },
+    { id = "check-toml" },
+    { id = "detect-private-key" },
+]
+
+[[repos]]
+repo = "local"
+
+[[repos.hooks]]
+id = "tofu-fmt"
+name = "tofu fmt -check -recursive"
+language = "system"
+entry = "tofu fmt -check -recursive"
+files = '\.(tf|tfvars|tofu|tftest\.hcl)$'
+pass_filenames = false
+
+[[repos.hooks]]
+id = "public-boundary"
+name = "public boundary scan"
+language = "system"
+entry = "python3 scripts/check_public_boundary.py --tree"
+pass_filenames = false
+always_run = true
+
+[[repos.hooks]]
+id = "workflow-policy"
+name = "PR workflow cancellation policy"
+language = "system"
+entry = "python3 scripts/test_pr_workflow_cancellation.py"
+files = '^\.github/workflows/.*\.ya?ml$'
+pass_filenames = false
